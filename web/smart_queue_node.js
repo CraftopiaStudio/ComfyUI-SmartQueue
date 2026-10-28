@@ -68,7 +68,10 @@ function addSeparator(node, label, beforeWidgetName, onToggle) {
         type: "custom",
         name: `_div_${label}`,
         value: null,
-        options: { serialize: false },
+        // hideInPanel keeps the divider out of the properties panel's input
+        // list, where it would show up as a raw "_div_" row. Frontends that
+        // predate the panel ignore the key.
+        options: { serialize: false, hideInPanel: true },
         // Node-local y range of the row as last drawn, for the click hit test.
         _hitY: [0, 0],
         computeSize(width) {

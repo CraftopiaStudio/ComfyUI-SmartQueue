@@ -5,6 +5,15 @@ All notable changes to Smart Queue are documented here. Format based on
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-10-28
+
+### Fixed
+- Compatibility with ComfyUI 0.43 and frontend 1.57. The toolbar pause button
+  sat in front of the Run button instead of next to it, because the toolbar row
+  now starts with a drag handle that was mistaken for the Run group. The
+  section dividers on Smart Cooldown & Pause showed up as raw `_div_` rows in
+  the new properties panel; they are now hidden there.
+
 ## [0.2.3] - 2026-10-20
 
 ### Security

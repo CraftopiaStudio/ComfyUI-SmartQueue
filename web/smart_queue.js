@@ -268,9 +268,10 @@ app.registerExtension({
                 await refreshToolbarButton();
             });
 
-            // Inserted right after the batch-count/Run button group (the
-            // row's first child) so it reads as "next to Run".
-            const runGroup = row.children[0];
+            // Inserted right after the batch-count/Run button group so it
+            // reads as "next to Run". Newer frontends start the row with a
+            // non-interactive drag handle, which must not count as that group.
+            const runGroup = [...row.children].find((c) => !c.classList.contains("drag-handle"));
             if (runGroup && runGroup.nextSibling) {
                 row.insertBefore(btn, runGroup.nextSibling);
             } else {
