@@ -180,6 +180,14 @@ The rest of the frontend (the panel, drag-reorder, the node's widgets, notificat
 
 </details>
 
+## Support
+
+Smart Queue is free. If it saves you a night of rendering, you can buy me a coffee.
+
+[![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/CraftopiaStudio)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20a%20coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/craftopiastudio)
+[![PayPal](https://img.shields.io/badge/PayPal-Donate-0070BA?logo=paypal&logoColor=white)](https://paypal.me/craftopiastudios)
+
 ## License
 
 See [LICENSE](LICENSE).
