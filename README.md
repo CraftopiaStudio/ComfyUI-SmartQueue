@@ -41,13 +41,13 @@ One dependency, `nvidia-ml-py`, installed automatically by ComfyUI-Manager or `p
 
 ## The sidebar panel
 
-Open it from the left toolbar icon (**Smart Queue: GPU autopilot + render queue**). It shows two lists: **Pending/Running** and **History**: each with its own search box, plus a status row with the estimated time left (the median of your recent job durations times what is still queued), the live GPU readout and a shortcut into **Settings → Smart Queue**. The toolbar also gets its own pause button (next to Run), highlighted blue while paused:
+Open it from the left toolbar icon (**Smart Queue: GPU autopilot + render queue**). The top card shows whether the queue is running or paused and why, the estimated time left while it runs (the median of your recent job durations times what is still queued), a **Pause** / **Resume** button, GPU temperature and VRAM meters, and a shortcut into **Settings → Smart Queue**. Below it are **Queue** and **History**, each with its own search box. The toolbar also gets its own pause button (next to Run), highlighted blue while paused:
 
 <img src="docs/images/toolbar_pause_button.png" alt="Smart Queue toolbar pause button, highlighted blue while paused" width="420">
 
-Screenshots below are from a real paused queue (job names are placeholders I renamed for the screenshot: everything else, including the thumbnails, badges and history, is live):
+A paused queue with the history in grid view:
 
-<img src="docs/images/panel_real.png" alt="Smart Queue sidebar panel: held jobs and history with thumbnails" width="420">
+<img src="docs/images/panel_real.png" alt="Smart Queue sidebar panel: paused status card with GPU meters and the history as a thumbnail grid" width="420">
 
 - **Click** a row to select it, **ctrl/cmd-click** to add to the selection, **shift-click** to select a range.
 - **Right-click** a row (or a multi-selection) for Rename / Cancel / Cancel & Requeue.
