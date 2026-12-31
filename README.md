@@ -18,7 +18,7 @@ Pause your ComfyUI queue, or let your GPU do it for you. Smart Queue watches tem
 
 One click next to **Run**, or in the sidebar panel. Every job that has not started yet is held back and returns in the same order on resume, also after a ComfyUI restart. A job that is already running is never interrupted.
 
-<img src="docs/images/toolbar_pause_button.png" alt="Smart Queue toolbar pause button, highlighted blue while paused" width="420">
+<img src="docs/images/toolbar_pause_button.png" alt="Toolbar pause button highlighted blue next to Run, with a notice that 4 jobs are waiting" width="390">
 
 Handy when you have 50 renders queued and need to try one other setting first: pause, run your test, resume.
 
