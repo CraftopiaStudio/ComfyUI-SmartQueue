@@ -35,7 +35,7 @@ cd ComfyUI/custom_nodes
 git clone https://github.com/CraftopiaStudio/ComfyUI-SmartQueue.git
 ```
 
-One dependency, `nvidia-ml-py`, installed automatically by ComfyUI-Manager or `pip install -r requirements.txt`. It is a binding onto the driver's own library, so nothing is downloaded at runtime. Restart ComfyUI.
+One dependency, `nvidia-ml-py`, installed automatically by ComfyUI-Manager or `pip install nvidia-ml-py`. It is a binding onto the driver's own library, so nothing is downloaded at runtime. Restart ComfyUI.
 
 ## The sidebar panel
 
@@ -113,16 +113,16 @@ Both reference a placeholder checkpoint: swap the **Load Checkpoint** node for y
 
 ## Testing
 
-230 unit tests cover the autopilot rule engine, persistence, queue-hold logic, routes, and the Smart Cooldown node's frozen widget/socket order, as pure functions with no GPU or running ComfyUI instance required:
+265 unit tests cover the autopilot rule engine, persistence, queue-hold logic, routes, and the Smart Cooldown node's frozen widget/socket order, as pure functions with no GPU or running ComfyUI instance required:
 
 ```bash
 pytest tests/ -q -p no:warnings
 ```
 
-Pure frontend logic (currently `formatDuration` and `formatEta`) has automated tests via Node's built-in test runner, no npm dependency required:
+Pure frontend logic (the duration and ETA formatting, and the API paths) has automated tests via Node's built-in test runner, no npm dependency required:
 
 ```bash
-node --test tests_web/test_format_duration.js
+node --test tests_web/test_format_duration.js tests_web/test_api_paths.js
 ```
 
 The rest of the frontend (the panel, drag-reorder, the node's widgets, notifications) is verified by hand against a running ComfyUI instance.
