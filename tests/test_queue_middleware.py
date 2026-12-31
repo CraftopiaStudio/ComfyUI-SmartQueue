@@ -70,7 +70,27 @@ class TestQueueMiddlewareManualPause(AioHTTPTestCase):
         resp = await self.client.post("/prompt", json={})
         assert resp.status == 423
         body = await resp.json()
-        assert "Manually paused" in body["error"]
+        assert body["error"] == (
+            "Smart Queue is paused, this job was not added. "
+            "Press Resume and run it again."
+        )
+
+
+class TestQueueMiddlewareManualAndAutopilotPause(AioHTTPTestCase):
+    async def get_application(self):
+        self.state = AutopilotState()
+        self.state.apply(Decision(should_pause=True, reasons=("GPU too hot",)))
+        self.state.set_manual_pause(True)
+        return await _make_app(self.state, enabled=True)
+
+    @unittest_run_loop
+    async def test_does_not_promise_that_resume_is_enough(self):
+        resp = await self.client.post("/prompt", json={})
+        body = await resp.json()
+        assert body["error"] == (
+            "Smart Queue is paused (by you; GPU too hot), this job was not added. "
+            "Run it again once the queue resumes."
+        )
 
 
 class TestQueueMiddlewareDisabled(AioHTTPTestCase):

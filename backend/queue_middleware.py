@@ -13,6 +13,23 @@ from .autopilot_state import AutopilotState
 _GATED_PATHS = ("/prompt", "/api/prompt")
 
 
+def _rejection_message(reasons: tuple[str, ...]) -> str:
+    """ComfyUI shows this as an error toast, so it has to say that the job is
+    gone and what to do. Resume only lifts a manual pause, so it is only
+    promised when that is the sole reason."""
+    if reasons == ("Manually paused",):
+        return (
+            "Smart Queue is paused, this job was not added. "
+            "Press Resume and run it again."
+        )
+    why = "; ".join("by you" if r == "Manually paused" else r for r in reasons)
+    detail = f" ({why})" if why else ""
+    return (
+        f"Smart Queue is paused{detail}, this job was not added. "
+        "Run it again once the queue resumes."
+    )
+
+
 def create_queue_middleware(state: AutopilotState, is_enabled: Callable[[], bool]):
     @web.middleware
     async def queue_middleware(request: web.Request, handler):
@@ -22,8 +39,8 @@ def create_queue_middleware(state: AutopilotState, is_enabled: Callable[[], bool
             and request.path in _GATED_PATHS
             and request.method == "POST"
         ):
-            reason = "; ".join(state.effective_reasons) or "Queue paused"
-            return web.json_response({"error": f"Queue paused: {reason}"}, status=423)
+            message = _rejection_message(state.effective_reasons)
+            return web.json_response({"error": message}, status=423)
         return await handler(request)
 
     return queue_middleware
