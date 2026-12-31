@@ -943,6 +943,14 @@ app.registerExtension({
                         await refreshHistory();
                     } catch (err) {
                         console.error("[Smart Queue] clear history failed:", err);
+                        // A page reload brings new buttons before the server has
+                        // the matching routes, so say what to do about it.
+                        app.extensionManager?.toast?.add({
+                            severity: "error",
+                            summary: "Smart Queue",
+                            detail: "Could not clear the history. If you just updated Smart Queue, restart ComfyUI.",
+                            life: 6000,
+                        });
                     }
                 });
 
