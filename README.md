@@ -47,7 +47,7 @@ Open it from the left toolbar icon (**Smart Queue: GPU autopilot + render queue*
 
 | Running, history as a list | Paused, history as a grid |
 |---|---|
-| ![Smart Queue sidebar panel while running, with the history as a list](docs/images/panel_list.png) | ![Smart Queue sidebar panel while paused, with the history as a thumbnail grid](docs/images/panel_real.png) |
+| ![Smart Queue sidebar panel while running, with the history as a list](docs/images/panel_list.png) | ![Smart Queue sidebar panel while paused, with the history as a thumbnail grid](docs/images/panel_grid.png) |
 
 - **Click** a row to select it, **ctrl/cmd-click** to add to the selection, **shift-click** to select a range.
 - **Right-click** a row (or a multi-selection) for Rename / Cancel / Cancel & Requeue.
