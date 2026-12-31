@@ -1,7 +1,7 @@
 from aiohttp import web
 from aiohttp.test_utils import AioHTTPTestCase, unittest_run_loop
 
-from backend.persistence import init_db, add_queue_item
+from backend.persistence import init_db, add_queue_item, mark_completed
 from backend.autopilot_state import AutopilotState
 from backend.autopilot import AutopilotSettings, Decision
 from backend.continue_registry import InterruptProcessingException, signal_continue, wait_for_continue
@@ -44,6 +44,17 @@ class TestSmartQueueRoutes(AioHTTPTestCase):
             queue_hold=self.queue_hold, prompt_queue=self.prompt_queue,
         )
         return app
+
+    @unittest_run_loop
+    async def test_clear_history_empties_the_history_list(self):
+        add_queue_item(self.conn, prompt_id="a", name="Job A")
+        mark_completed(self.conn, prompt_id="a")
+
+        resp = await self.client.post("/smart_queue/clear_history")
+
+        assert (await resp.json()) == {"cleared": 1}
+        history = await (await self.client.get("/smart_queue/history")).json()
+        assert history["items"] == []
 
     @unittest_run_loop
     async def test_status_reports_not_paused_initially(self):
@@ -475,7 +486,7 @@ def test_register_routes_fills_a_route_table_when_one_is_given():
     assert ("GET", "/smart_queue/status") in registered
     assert ("POST", "/smart_queue/manual_pause") in registered
     assert ("POST", "/smart_queue/continue/{prompt_id}") in registered
-    assert len(registered) == 12
+    assert len(registered) == 13
     # Nothing may go onto app.router as well, or aiohttp sees each path twice
     # once core adds the table to the same app.
     assert len(list(app.router.routes())) == 0

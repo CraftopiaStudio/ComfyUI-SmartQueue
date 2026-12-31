@@ -181,7 +181,7 @@ def _init_server_integration() -> None:
         for item in recovered_held_items:
             set_queue_item_status(_conn, prompt_id=item[1], status="held")
         logger.warning(
-            "[Smart Queue] Restored %d held job(s) after a restart — still paused, resume manually when ready.",
+            "[Smart Queue] Restored %d held job(s) after a restart: still paused, resume manually when ready.",
             len(recovered_held_items),
         )
 
@@ -193,7 +193,7 @@ def _init_server_integration() -> None:
         _autopilot_state.set_manual_pause(True)
         if not recovered_held_items:
             logger.warning(
-                "[Smart Queue] Restored manual pause after a restart — resume manually when ready."
+                "[Smart Queue] Restored manual pause after a restart, resume manually when ready."
             )
 
     _server.app.middlewares.append(create_queue_middleware(_autopilot_state, _is_autopilot_enabled))
@@ -212,7 +212,7 @@ def _init_server_integration() -> None:
 
     _server.app.on_startup.append(_start_autopilot_loop)
 
-    logger.info("[Smart Queue] Loaded — autopilot + Smart Cooldown & Pause node registered.")
+    logger.info("[Smart Queue] Loaded: autopilot + Smart Cooldown & Pause node registered.")
 
 
 if _HAS_COMFY_SERVER:
@@ -223,7 +223,7 @@ if _HAS_COMFY_SERVER:
         # abandons the entire module on an exception here (nodes.py), so an
         # unguarded failure would remove Smart Cooldown & Pause from the UI.
         logger.exception(
-            "[Smart Queue] Backend failed to start — autopilot, the sidebar panel and "
+            "[Smart Queue] Backend failed to start: autopilot, the sidebar panel and "
             "manual pause are disabled for this session. The Smart Cooldown & Pause node "
             "still works."
         )

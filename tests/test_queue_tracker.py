@@ -1,5 +1,5 @@
 from backend.autopilot_state import AutopilotState
-from backend.persistence import add_queue_item, init_db, list_history, list_queue_items, set_queue_item_status
+from backend.persistence import add_queue_item, init_db, list_history, list_queue_items, set_queue_item_status, clear_history
 from backend.queue_tracker import (
     extract_job_name,
     extract_thumbnail_query,
@@ -261,3 +261,17 @@ def test_sync_does_not_reprocess_already_completed_history_entries(tmp_path):
         conn, [], [], history=history, autopilot_state=state, seen_running=seen_running, seen_completed=seen_completed
     )
     assert len(list_history(conn)) == 1
+
+
+def test_cleared_history_does_not_come_back_on_the_next_tick(tmp_path):
+    conn = init_db(str(tmp_path / "test.sqlite3"))
+    state = AutopilotState()
+    finished = {"job-1": {"prompt": (0, "job-1", {}, {}), "outputs": {}}}
+    seen_running, seen_completed = sync_queue_tracker(conn, [], [], finished, state, set(), set())
+    assert len(list_history(conn)) == 1
+
+    clear_history(conn)
+    sync_queue_tracker(conn, [], [], finished, state, seen_running, seen_completed)
+
+    assert list_history(conn) == []
+    assert list_queue_items(conn) == []

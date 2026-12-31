@@ -11,6 +11,7 @@ from .autopilot import AutopilotSettings
 from .autopilot_state import AutopilotState
 from .continue_registry import list_pending, signal_cancel, signal_continue
 from .persistence import (
+    clear_history,
     list_history,
     list_queue_items,
     recent_job_durations,
@@ -190,6 +191,9 @@ def register_routes(
         )
         return web.json_response({"items": items})
 
+    async def post_clear_history(request: web.Request) -> web.Response:
+        return web.json_response({"cleared": clear_history(conn)})
+
     async def get_settings(request: web.Request) -> web.Response:
         return web.json_response(asdict(settings))
 
@@ -223,6 +227,7 @@ def register_routes(
         ("GET", "/smart_queue/queue", get_queue),
         ("POST", "/smart_queue/reorder", post_reorder),
         ("GET", "/smart_queue/history", get_history),
+        ("POST", "/smart_queue/clear_history", post_clear_history),
         ("GET", "/smart_queue/settings", get_settings),
         ("POST", "/smart_queue/settings", post_settings),
         ("POST", "/smart_queue/continue/{prompt_id}", post_continue),

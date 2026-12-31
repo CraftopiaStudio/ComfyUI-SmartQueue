@@ -190,6 +190,13 @@ def delete_history_older_than(conn: sqlite3.Connection, cutoff_iso: str) -> int:
     return cursor.rowcount
 
 
+def clear_history(conn: sqlite3.Connection) -> int:
+    """Empties the panel's history list. Output files on disk are not touched."""
+    cursor = conn.execute("DELETE FROM history")
+    conn.commit()
+    return cursor.rowcount
+
+
 # ComfyUI's queue tuple is (number, prompt_id, prompt, extra_data,
 # outputs_to_execute, sensitive). Element 5 holds the keys server.py
 # deliberately keeps out of history and logs (execution.SENSITIVE_EXTRA_DATA_KEYS:

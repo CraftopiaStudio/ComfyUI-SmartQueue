@@ -59,7 +59,7 @@ def run_cooldown(
     if wait_for_temp:
         metrics = metrics_fn()
         if metrics.temp_c is None:
-            log.append("GPU temp unavailable (NVML not found or failed) — skipping temp wait.")
+            log.append("GPU temp unavailable (NVML not found or failed), skipping temp wait.")
         else:
             # clock_fn measures how long the wait has really taken, including
             # the time metrics_fn() spends. Without one, fall back to counting
@@ -70,7 +70,7 @@ def run_cooldown(
             log.append(f"Start temp: {metrics.temp_c:.0f}C, target: {target_temp_c:.0f}C")
             while metrics.temp_c is not None and metrics.temp_c > target_temp_c:
                 if elapsed >= max_wait_seconds:
-                    log.append(f"Max wait ({max_wait_seconds:.0f}s) reached at {metrics.temp_c:.0f}C — continuing anyway.")
+                    log.append(f"Max wait ({max_wait_seconds:.0f}s) reached at {metrics.temp_c:.0f}C, continuing anyway.")
                     break
                 sleep_fn(poll_interval_seconds)
                 if started_at is None:
@@ -180,13 +180,13 @@ class SmartCooldownNode(_NodeBase):
                     "unload_models_before_wait",
                     default=False,
                     display_name="unload_models",
-                    tooltip="Unload all models from VRAM before waiting. Doesn't free the memory by itself — pair with clear_cache for that.",
+                    tooltip="Unload all models from VRAM before waiting. Doesn't free the memory by itself: pair with clear_cache for that.",
                 ),
                 io.Boolean.Input(
                     "clear_cache_before_wait",
                     default=False,
                     display_name="clear_cache",
-                    tooltip="Actually reclaim VRAM back to the OS/driver before waiting (gc.collect() + torch's CUDA cache empty) — this is the step that makes nvidia-smi/Task Manager usage drop.",
+                    tooltip="Actually reclaim VRAM back to the OS/driver before waiting (gc.collect() + torch's CUDA cache empty). This is the step that makes nvidia-smi/Task Manager usage drop.",
                 ),
                 io.Boolean.Input("wait_for_click", default=False),
             ],

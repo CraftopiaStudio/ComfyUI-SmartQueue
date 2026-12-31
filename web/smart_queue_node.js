@@ -475,7 +475,7 @@ app.registerExtension({
                 app.extensionManager.toast.add({
                     severity: "info",
                     summary: "Smart Cooldown & Pause",
-                    detail: "Waiting for Continue — click it on the node to resume.",
+                    detail: "Waiting for Continue: click it on the node to resume.",
                 });
             }
         });

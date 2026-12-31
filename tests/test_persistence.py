@@ -18,6 +18,7 @@ from backend.persistence import (
     load_manual_pause,
     set_queue_item_status,
     delete_history_older_than,
+    clear_history,
     scrub_held_item_secrets,
 )
 
@@ -327,3 +328,17 @@ def test_recent_job_durations_newest_first_skipping_unknown(tmp_path):
     )
 
     assert recent_job_durations(conn, limit=2) == [20.0, 30.0]
+
+
+def test_clear_history_removes_every_history_row_but_leaves_the_queue(tmp_path):
+    conn = init_db(str(tmp_path / "test.sqlite3"))
+    for prompt_id in ("done-1", "done-2"):
+        add_queue_item(conn, prompt_id=prompt_id, name=prompt_id)
+        mark_completed(conn, prompt_id=prompt_id)
+    add_queue_item(conn, prompt_id="waiting", name="Waiting")
+
+    cleared = clear_history(conn)
+
+    assert cleared == 2
+    assert list_history(conn) == []
+    assert [item["prompt_id"] for item in list_queue_items(conn)] == ["waiting"]

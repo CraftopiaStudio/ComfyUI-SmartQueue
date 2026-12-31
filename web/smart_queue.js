@@ -8,7 +8,7 @@ app.registerExtension({
         {
             id: "SmartQueue.EnableAutopilot",
             name: "Turn on autopilot (GPU monitoring and pause rules)",
-            tooltip: "Off removes the sidebar panel and toolbar pause button entirely (not just hides them) and stops all background queue tracking — only the Smart Cooldown & Pause node keeps working. Re-enabling here brings everything back within about 10 seconds, no restart needed.",
+            tooltip: "Off removes the sidebar panel and toolbar pause button entirely (not just hides them) and stops all background queue tracking. Only the Smart Cooldown & Pause node keeps working. Re-enabling here brings everything back within about 10 seconds, no restart needed.",
             type: "boolean",
             defaultValue: true,
             category: ["SmartQueue", "1. Autopilot", "Turn on autopilot (GPU monitoring and pause rules)"],
@@ -300,9 +300,9 @@ app.registerExtension({
                 // of an autopilot one. The sidebar's status line already
                 // surfaces autopilot-only pauses with reasons.
                 if (data.manual_paused) {
-                    btn.title = `Paused — ${data.reasons.join("; ")}. Click to resume.`;
+                    btn.title = `Paused: ${data.reasons.join("; ")}. Click to resume.`;
                 } else if (data.autopilot_paused) {
-                    btn.title = `Autopilot paused — ${data.reasons.join("; ")}. Click to pause manually too.`;
+                    btn.title = `Autopilot paused: ${data.reasons.join("; ")}. Click to pause manually too.`;
                 } else {
                     btn.title = "Pause queue (Smart Queue)";
                 }
@@ -337,7 +337,14 @@ app.registerExtension({
                         <div class="smart-queue-section-title">Pending / running</div>
                         <input type="text" class="smart-queue-search" id="smart-queue-search" placeholder="Search queue…">
                         <ul class="smart-queue-list" id="smart-queue-list"></ul>
-                        <div class="smart-queue-section-title">History</div>
+                        <div class="smart-queue-history-header">
+                            <div class="smart-queue-section-title">History</div>
+                            <div class="smart-queue-history-tools">
+                                <button type="button" id="smart-queue-thumbs-small" title="Small thumbnails">Small</button>
+                                <button type="button" id="smart-queue-thumbs-large" title="Large thumbnails">Large</button>
+                                <button type="button" id="smart-queue-history-clear" title="Remove all entries from this list">Clear</button>
+                            </div>
+                        </div>
                         <input type="text" class="smart-queue-search" id="smart-queue-history-search" placeholder="Search history…">
                         <ul class="smart-queue-list smart-queue-history" id="smart-queue-history"></ul>
                     </div>
@@ -573,7 +580,7 @@ app.registerExtension({
                         // No time left while paused: the clock only starts again on resume.
                         const eta = data.is_paused ? "" : formatEta(data.eta_seconds);
                         statusEl.textContent = data.is_paused
-                            ? `Paused — ${data.reasons.join("; ")}`
+                            ? `Paused: ${data.reasons.join("; ")}`
                             : eta ? `Running  ·  ${eta} left` : "Running";
                         statusEl.classList.toggle("smart-queue-paused", data.is_paused);
 
@@ -836,6 +843,48 @@ app.registerExtension({
                     clearTimeout(searchDebounce);
                     searchDebounce = setTimeout(refreshQueueList, 250);
                 });
+                const THUMB_SIZE_KEY = "SmartQueue.HistoryThumbSize";
+                function setThumbSize(size) {
+                    const large = size === "large";
+                    panel.querySelector("#smart-queue-history").classList.toggle("large-thumbs", large);
+                    for (const [id, active] of [["small", !large], ["large", large]]) {
+                        const button = panel.querySelector(`#smart-queue-thumbs-${id}`);
+                        button.classList.toggle("active", active);
+                        button.setAttribute("aria-pressed", String(active));
+                    }
+                    try {
+                        localStorage.setItem(THUMB_SIZE_KEY, large ? "large" : "small");
+                    } catch {
+                        // Blocked storage only costs the remembered choice.
+                    }
+                }
+                let savedThumbSize = "small";
+                try {
+                    savedThumbSize = localStorage.getItem(THUMB_SIZE_KEY) || "small";
+                } catch {
+                    // Same as above.
+                }
+                setThumbSize(savedThumbSize);
+                for (const size of ["small", "large"]) {
+                    panel.querySelector(`#smart-queue-thumbs-${size}`).addEventListener("click", () => setThumbSize(size));
+                }
+
+                panel.querySelector("#smart-queue-history-clear").addEventListener("click", async () => {
+                    const message = "Remove all entries from the history list? Your output files stay on disk.";
+                    const dialog = app.extensionManager?.dialog;
+                    const confirmed = dialog?.confirm
+                        ? await dialog.confirm({ title: "Clear history", message })
+                        : window.confirm(message);
+                    if (!confirmed) return;
+                    try {
+                        const resp = await api.fetchApi("/smart_queue/clear_history", { method: "POST" });
+                        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                        await refreshHistory();
+                    } catch (err) {
+                        console.error("[Smart Queue] clear history failed:", err);
+                    }
+                });
+
                 let historySearchDebounce;
                 panel.querySelector("#smart-queue-history-search").addEventListener("input", () => {
                     clearTimeout(historySearchDebounce);

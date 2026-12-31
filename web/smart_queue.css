@@ -143,6 +143,37 @@
     flex-shrink: 0;
 }
 
+#smart-queue-panel .smart-queue-history.large-thumbs .smart-queue-thumb {
+    width: 84px;
+    height: 84px;
+}
+
+#smart-queue-panel .smart-queue-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+#smart-queue-panel .smart-queue-history-tools {
+    display: flex;
+    gap: 4px;
+}
+
+#smart-queue-panel .smart-queue-history-tools button {
+    font-size: 11px;
+    padding: 1px 8px;
+    border: 1px solid var(--border-color, #555);
+    border-radius: 3px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+#smart-queue-panel .smart-queue-history-tools button.active {
+    background: var(--comfy-input-bg, #333);
+}
+
 #smart-queue-panel .smart-queue-history-name {
     flex: 1;
     overflow: hidden;
