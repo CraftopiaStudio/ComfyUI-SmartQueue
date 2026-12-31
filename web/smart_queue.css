@@ -177,6 +177,15 @@
     gap: 12px;
 }
 
+/* The title's own margins would push its text below the centre of the row. */
+#smart-queue-panel .smart-queue-history-header {
+    margin: 10px 0 4px;
+}
+
+#smart-queue-panel .smart-queue-history-header .smart-queue-section-title {
+    margin: 0;
+}
+
 #smart-queue-panel .smart-queue-history-view {
     margin-bottom: 4px;
 }
