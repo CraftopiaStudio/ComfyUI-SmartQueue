@@ -22,3 +22,19 @@ export function formatPauseStatus(reasons) {
     if (list.length === 1 && list[0] === "manually") return "Paused manually";
     return `Paused: ${list.join("; ")}`;
 }
+
+export function formatStatus({ is_paused: paused, reasons, eta_seconds: etaSeconds }) {
+    if (paused) {
+        const detail = reasons.map((reason) => (reason === "Manually paused" ? "by you" : reason)).join("; ");
+        return { paused: true, title: "Paused", detail };
+    }
+    // No time left while paused: the clock only starts again on resume.
+    const eta = formatEta(etaSeconds);
+    return { paused: false, title: "Running", detail: eta ? `${eta} left` : "" };
+}
+
+// Warns a few degrees before the autopilot would pause, and only when that rule
+// is on: without a limit there is no temperature that means anything here.
+export function tempLevel(tempC, ruleEnabled, pauseTempC) {
+    return ruleEnabled && tempC >= pauseTempC - 5 ? "warm" : "ok";
+}

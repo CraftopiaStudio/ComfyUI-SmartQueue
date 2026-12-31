@@ -13,72 +13,130 @@
     z-index: 1100;
 }
 
+#smart-queue-panel .smart-queue-status-card {
+    border: 1px solid var(--border-color, var(--p-content-border-color, #444));
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+
 #smart-queue-panel .smart-queue-status-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
-    margin-bottom: 10px;
+}
+
+#smart-queue-panel .smart-queue-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #57b36a;
+    flex-shrink: 0;
+}
+
+#smart-queue-panel .smart-queue-status-card.paused .smart-queue-status-dot {
+    background: #0b8ce9;
 }
 
 #smart-queue-panel .smart-queue-status {
+    font-size: 15px;
     font-weight: 600;
 }
 
-#smart-queue-panel .smart-queue-status.smart-queue-paused {
-    color: #0b8ce9;
+#smart-queue-panel .smart-queue-status-detail {
+    flex: 1;
+    min-width: 0;
+    opacity: 0.6;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-#smart-queue-panel .smart-queue-settings-btn {
+#smart-queue-panel .smart-queue-status-row button {
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--fg-color, var(--p-text-color, #ddd));
-    opacity: 0.6;
-    cursor: pointer;
-    font-size: 19.5px;
-    line-height: 1;
-}
-
-#smart-queue-panel .smart-queue-settings-btn:hover {
-    opacity: 1;
-    background: var(--comfy-input-bg, #333);
-}
-
-#smart-queue-panel .smart-queue-pause-btn {
-    padding: 4px 10px;
-    border-radius: 4px;
+    gap: 5px;
+    height: 28px;
+    min-width: 28px;
+    padding: 0 9px;
     border: 1px solid var(--border-color, var(--p-content-border-color, #444));
-    background: var(--comfy-input-bg, #333);
+    border-radius: 6px;
+    background: transparent;
     color: inherit;
+    font-size: 12px;
     cursor: pointer;
+}
+
+#smart-queue-panel .smart-queue-status-row button:hover {
+    background: var(--comfy-input-bg, #333);
+}
+
+#smart-queue-panel .smart-queue-status-row .smart-queue-settings-btn {
+    padding: 0;
+    border-color: transparent;
+}
+
+#smart-queue-panel .smart-queue-status-card.paused .smart-queue-pause-btn {
+    border-color: #0b8ce9;
+}
+
+#smart-queue-panel .smart-queue-meters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 10px;
+}
+
+#smart-queue-panel .smart-queue-meter-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
     font-size: 12px;
     white-space: nowrap;
 }
 
-#smart-queue-panel .smart-queue-pause-btn-active {
-    background: var(--error-text, #e06c75);
-    color: #fff;
-    border-color: var(--error-text, #e06c75);
+#smart-queue-panel .smart-queue-meter-label span {
+    opacity: 0.6;
 }
 
-#smart-queue-panel .smart-queue-gpu-readout {
-    margin-bottom: 8px;
-    opacity: 0.8;
-    font-size: 12px;
+#smart-queue-panel .smart-queue-meter-track {
+    height: 4px;
+    margin-top: 4px;
+    border-radius: 2px;
+    background: var(--comfy-input-bg, #333);
+    overflow: hidden;
+}
+
+#smart-queue-panel .smart-queue-meter-track div {
+    height: 100%;
+    background: #57b36a;
+}
+
+#smart-queue-panel [data-meter="vram"] .smart-queue-meter-track div {
+    background: #0b8ce9;
+}
+
+#smart-queue-panel .smart-queue-meter.warm .smart-queue-meter-track div {
+    background: #e2a33a;
+}
+
+#smart-queue-panel .smart-queue-section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 16px 0 6px;
 }
 
 #smart-queue-panel .smart-queue-section-title {
-    font-size: 11px;
-    text-transform: uppercase;
-    opacity: 0.6;
-    margin: 10px 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#smart-queue-panel .smart-queue-count {
+    flex: 1;
+    font-size: 12px;
+    opacity: 0.5;
 }
 
 #smart-queue-panel .smart-queue-list {
@@ -177,50 +235,69 @@
     gap: 12px;
 }
 
-/* The title's own margins would push its text below the centre of the row. */
-#smart-queue-panel .smart-queue-history-header {
-    margin: 10px 0 4px;
-}
-
-#smart-queue-panel .smart-queue-history-header .smart-queue-section-title {
-    margin: 0;
-}
-
-#smart-queue-panel .smart-queue-history-view {
-    margin-bottom: 4px;
-}
-
-#smart-queue-panel .smart-queue-history-view input[type="range"] {
-    flex: 1;
-    max-width: 140px;
-}
-
-#smart-queue-panel .smart-queue-history-header button,
-#smart-queue-panel .smart-queue-segmented button {
-    font-size: 11px;
-    padding: 1px 10px;
-    border: 1px solid var(--border-color, #555);
-    border-radius: 3px;
+#smart-queue-panel #smart-queue-history-clear {
+    border: none;
     background: transparent;
     color: inherit;
+    opacity: 0.6;
+    font-size: 12px;
     cursor: pointer;
+}
+
+#smart-queue-panel #smart-queue-history-clear:hover {
+    opacity: 1;
+}
+
+#smart-queue-panel .smart-queue-history-tools {
+    display: flex;
+    gap: 6px;
+}
+
+#smart-queue-panel .smart-queue-history-tools .smart-queue-search {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
 }
 
 #smart-queue-panel .smart-queue-segmented {
     display: flex;
 }
 
+#smart-queue-panel .smart-queue-segmented button {
+    width: 32px;
+    border: 1px solid var(--border-color, #555);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
 #smart-queue-panel .smart-queue-segmented button:first-child {
-    border-radius: 3px 0 0 3px;
+    border-radius: 6px 0 0 6px;
 }
 
 #smart-queue-panel .smart-queue-segmented button:last-child {
-    border-radius: 0 3px 3px 0;
+    border-radius: 0 6px 6px 0;
     border-left: none;
 }
 
 #smart-queue-panel .smart-queue-segmented button.active {
     background: var(--comfy-input-bg, #333);
+}
+
+#smart-queue-panel .smart-queue-size-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    opacity: 0.6;
+}
+
+#smart-queue-panel .smart-queue-size-row input {
+    flex: 1;
+}
+
+#smart-queue-panel .smart-queue-size-small {
+    font-size: 10px;
 }
 
 #smart-queue-panel .smart-queue-history-name {

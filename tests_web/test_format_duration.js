@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatDuration, formatEta, formatPauseStatus } from "../web/format_duration.js";
+import { formatDuration, formatEta, formatPauseStatus, formatStatus, tempLevel } from "../web/format_duration.js";
 
 test("returns empty string for null", () => {
     assert.equal(formatDuration(null), "");
@@ -56,4 +56,32 @@ test("an autopilot pause names its reason", () => {
 
 test("a manual pause on top of autopilot lists both without repeating itself", () => {
     assert.equal(formatPauseStatus(["Manually paused", "GPU too hot"]), "Paused: manually; GPU too hot");
+});
+
+test("status while running shows the time left", () => {
+    assert.deepEqual(formatStatus({ is_paused: false, reasons: [], eta_seconds: 600 }),
+        { paused: false, title: "Running", detail: "~10m left" });
+});
+
+test("status while running without an estimate has no detail", () => {
+    assert.equal(formatStatus({ is_paused: false, reasons: [], eta_seconds: null }).detail, "");
+});
+
+test("status of a manual pause reads as paused by you", () => {
+    assert.deepEqual(formatStatus({ is_paused: true, reasons: ["Manually paused"], eta_seconds: 600 }),
+        { paused: true, title: "Paused", detail: "by you" });
+});
+
+test("status of an autopilot pause keeps the reason", () => {
+    assert.equal(formatStatus({ is_paused: true, reasons: ["Manually paused", "GPU too hot"] }).detail,
+        "by you; GPU too hot");
+});
+
+test("temperature turns warm just below the autopilot limit", () => {
+    assert.equal(tempLevel(75, true, 80), "warm");
+    assert.equal(tempLevel(74, true, 80), "ok");
+});
+
+test("temperature never turns warm while the rule is off", () => {
+    assert.equal(tempLevel(90, false, 80), "ok");
 });

@@ -14,6 +14,8 @@ All notable changes to Smart Queue are documented here. Format based on
   Both are remembered in the browser.
 
 ### Changed
+- The panel has a new top: a status card with a **Pause** / **Resume** button
+  and meters for GPU temperature and VRAM, and clearer Queue and History headers.
 - Tooltips, status lines and log messages no longer use long dashes.
 - A manual pause now reads "Paused manually".
 

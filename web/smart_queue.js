@@ -1,6 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { formatDuration, formatEta, formatPauseStatus } from "./format_duration.js";
+import { formatDuration, formatPauseStatus, formatStatus, tempLevel } from "./format_duration.js";
 
 app.registerExtension({
     name: "SmartQueue.Panel",
@@ -192,6 +192,8 @@ app.registerExtension({
         // drop this manually-inserted node; a periodic check re-inserts it
         // if that ever happens.
         let manualPaused = false;
+        // Set while the sidebar panel is open, so both pause buttons change together.
+        let refreshPanelStatus = null;
         // null until the first status poll resolves, so we never fire a
         // toast for the state ComfyUI happened to be in on page load.
         let lastEffectivePaused = null;
@@ -239,6 +241,20 @@ app.registerExtension({
             return toggle ? toggle.parentElement : null;
         }
 
+        async function toggleManualPause() {
+            manualPaused = !manualPaused;
+            try {
+                await api.fetchApi("/smart_queue/manual_pause", {
+                    method: "POST",
+                    body: JSON.stringify({ paused: manualPaused }),
+                    headers: { "Content-Type": "application/json" },
+                });
+            } catch (err) {
+                console.error("[Smart Queue] manual pause toggle failed:", err);
+            }
+            await Promise.all([refreshToolbarButton(), refreshPanelStatus?.()]);
+        }
+
         function ensureToolbarPauseButton() {
             const row = findToolbarRow();
             if (!row) return null;
@@ -254,19 +270,7 @@ app.registerExtension({
             btn.title = "Pause queue (Smart Queue)";
             btn.textContent = "⏸";
 
-            btn.addEventListener("click", async () => {
-                manualPaused = !manualPaused;
-                try {
-                    await api.fetchApi("/smart_queue/manual_pause", {
-                        method: "POST",
-                        body: JSON.stringify({ paused: manualPaused }),
-                        headers: { "Content-Type": "application/json" },
-                    });
-                } catch (err) {
-                    console.error("[Smart Queue] manual pause toggle failed:", err);
-                }
-                await refreshToolbarButton();
-            });
+            btn.addEventListener("click", toggleManualPause);
 
             // Inserted right after the batch-count/Run button group so it
             // reads as "next to Run". Newer frontends start the row with a
@@ -329,26 +333,48 @@ app.registerExtension({
             render: (el) => {
                 el.innerHTML = `
                     <div id="smart-queue-panel">
-                        <div class="smart-queue-status-row">
-                            <div class="smart-queue-status">Smart Queue: idle</div>
-                            <button type="button" class="smart-queue-settings-btn" title="Smart Queue settings" aria-label="Smart Queue settings">⚙</button>
+                        <div class="smart-queue-status-card">
+                            <div class="smart-queue-status-row">
+                                <span class="smart-queue-status-dot"></span>
+                                <span class="smart-queue-status">Smart Queue</span>
+                                <span class="smart-queue-status-detail"></span>
+                                <button type="button" class="smart-queue-pause-btn"><i class="pi pi-pause"></i><span>Pause</span></button>
+                                <button type="button" class="smart-queue-settings-btn" title="Smart Queue settings" aria-label="Smart Queue settings"><i class="pi pi-cog"></i></button>
+                            </div>
+                            ${hasCrystools ? "" : `<div class="smart-queue-meters">
+                                <div class="smart-queue-meter" data-meter="temp">
+                                    <div class="smart-queue-meter-label"><span>GPU temp</span><b></b></div>
+                                    <div class="smart-queue-meter-track"><div></div></div>
+                                </div>
+                                <div class="smart-queue-meter" data-meter="vram">
+                                    <div class="smart-queue-meter-label"><span>VRAM</span><b></b></div>
+                                    <div class="smart-queue-meter-track"><div></div></div>
+                                </div>
+                            </div>`}
                         </div>
-                        ${hasCrystools ? "" : '<div class="smart-queue-gpu-readout"></div>'}
-                        <div class="smart-queue-section-title">Pending / running</div>
+                        <div class="smart-queue-section-header">
+                            <div class="smart-queue-section-title">Queue</div>
+                            <span class="smart-queue-count" id="smart-queue-queue-count"></span>
+                        </div>
                         <input type="text" class="smart-queue-search" id="smart-queue-search" placeholder="Search queue…">
                         <ul class="smart-queue-list" id="smart-queue-list"></ul>
-                        <div class="smart-queue-history-header">
+                        <div class="smart-queue-section-header">
                             <div class="smart-queue-section-title">History</div>
-                            <button type="button" id="smart-queue-history-clear" title="Remove all entries from this list">Clear</button>
+                            <span class="smart-queue-count" id="smart-queue-history-count"></span>
+                            <button type="button" id="smart-queue-history-clear" title="Remove all entries from this list"><i class="pi pi-trash"></i> Clear</button>
                         </div>
-                        <div class="smart-queue-history-view">
+                        <div class="smart-queue-history-tools">
+                            <input type="text" class="smart-queue-search" id="smart-queue-history-search" placeholder="Search history…">
                             <div class="smart-queue-segmented">
-                                <button type="button" id="smart-queue-view-list">List</button>
-                                <button type="button" id="smart-queue-view-grid">Grid</button>
+                                <button type="button" id="smart-queue-view-list" title="List" aria-label="List view"><i class="pi pi-list"></i></button>
+                                <button type="button" id="smart-queue-view-grid" title="Grid" aria-label="Grid view"><i class="pi pi-th-large"></i></button>
                             </div>
-                            <input type="range" id="smart-queue-thumb-size" min="28" max="160" step="4" title="Thumbnail size" aria-label="Thumbnail size">
                         </div>
-                        <input type="text" class="smart-queue-search" id="smart-queue-history-search" placeholder="Search history…">
+                        <div class="smart-queue-size-row">
+                            <i class="pi pi-image smart-queue-size-small"></i>
+                            <input type="range" id="smart-queue-thumb-size" min="28" max="160" step="4" title="Thumbnail size" aria-label="Thumbnail size">
+                            <i class="pi pi-image"></i>
+                        </div>
                         <ul class="smart-queue-list smart-queue-history" id="smart-queue-history"></ul>
                     </div>
                 `;
@@ -575,33 +601,45 @@ app.registerExtension({
                 // not just the panel's own display order. ──────────────────
                 let dragSourceId = null;
 
+                panel.querySelector(".smart-queue-pause-btn").addEventListener("click", toggleManualPause);
+
+                function showMeter(key, percent, text, level = "ok") {
+                    const meter = panel.querySelector(`[data-meter="${key}"]`);
+                    if (!meter) return;
+                    meter.hidden = text === null;
+                    if (text === null) return;
+                    meter.querySelector("b").textContent = text;
+                    meter.querySelector(".smart-queue-meter-track div").style.width = `${Math.min(100, Math.max(0, percent))}%`;
+                    meter.classList.toggle("warm", level === "warm");
+                }
+
                 async function refreshStatus() {
                     try {
                         const res = await api.fetchApi("/smart_queue/status");
                         const data = await res.json();
-                        const statusEl = panel.querySelector(".smart-queue-status");
-                        // No time left while paused: the clock only starts again on resume.
-                        const eta = data.is_paused ? "" : formatEta(data.eta_seconds);
-                        statusEl.textContent = data.is_paused
-                            ? formatPauseStatus(data.reasons)
-                            : eta ? `Running  ·  ${eta} left` : "Running";
-                        statusEl.classList.toggle("smart-queue-paused", data.is_paused);
+                        const status = formatStatus(data);
+                        manualPaused = data.manual_paused;
+                        panel.querySelector(".smart-queue-status").textContent = status.title;
+                        panel.querySelector(".smart-queue-status-detail").textContent = status.detail;
+                        panel.querySelector(".smart-queue-status-card").classList.toggle("paused", status.paused);
+                        // The button only ever toggles the manual pause, so its
+                        // label follows that and not an autopilot pause.
+                        const button = panel.querySelector(".smart-queue-pause-btn");
+                        button.querySelector("i").className = data.manual_paused ? "pi pi-play" : "pi pi-pause";
+                        button.querySelector("span").textContent = data.manual_paused ? "Resume" : "Pause";
 
-                        if (!hasCrystools) {
-                            const gpuEl = panel.querySelector(".smart-queue-gpu-readout");
-                            if (gpuEl) {
-                                const parts = [];
-                                if (data.temp_c != null) parts.push(`${data.temp_c.toFixed(0)}°C`);
-                                if (data.vram_used_mb != null && data.vram_total_mb != null) {
-                                    parts.push(`${(data.vram_used_mb / 1024).toFixed(1)} / ${(data.vram_total_mb / 1024).toFixed(1)} GB VRAM`);
-                                }
-                                gpuEl.textContent = parts.join("  ·  ");
-                            }
-                        }
+                        const setting = (id) => app.extensionManager.setting.get(id);
+                        const hasTemp = data.temp_c != null;
+                        showMeter("temp", data.temp_c, hasTemp ? `${data.temp_c.toFixed(0)} °C` : null,
+                            hasTemp ? tempLevel(data.temp_c, setting("SmartQueue.TempRuleEnabled"), setting("SmartQueue.PauseTempC")) : "ok");
+                        const hasVram = data.vram_used_mb != null && data.vram_total_mb != null;
+                        showMeter("vram", hasVram ? (100 * data.vram_used_mb) / data.vram_total_mb : 0,
+                            hasVram ? `${(data.vram_used_mb / 1024).toFixed(1)} / ${(data.vram_total_mb / 1024).toFixed(0)} GB` : null);
                     } catch (err) {
                         console.error("[Smart Queue] status fetch failed:", err);
                     }
                 }
+                refreshPanelStatus = refreshStatus;
 
                 async function refreshQueueList() {
                     if (renameInProgress) return;
@@ -613,6 +651,7 @@ app.registerExtension({
                         const listEl = panel.querySelector("#smart-queue-list");
                         listEl.innerHTML = "";
                         orderedIds = data.items.map((i) => i.prompt_id);
+                        panel.querySelector("#smart-queue-queue-count").textContent = data.items.length || "empty";
                         if (data.items.length === 0) {
                             listEl.innerHTML = '<li class="smart-queue-empty">Nothing queued</li>';
                         }
@@ -769,6 +808,9 @@ app.registerExtension({
                         const signature = JSON.stringify(data.items);
                         if (signature === lastHistorySignature) return;
                         lastHistorySignature = signature;
+                        // The route returns at most 50 rows, so a full page is not a total.
+                        panel.querySelector("#smart-queue-history-count").textContent =
+                            data.items.length >= 50 ? "last 50" : data.items.length;
                         const listEl = panel.querySelector("#smart-queue-history");
                         listEl.innerHTML = "";
                         if (data.items.length === 0) {
@@ -918,6 +960,7 @@ app.registerExtension({
                 refreshHistory();
 
                 return () => {
+                    refreshPanelStatus = null;
                     clearInterval(statusTimer);
                     clearInterval(queueTimer);
                     clearInterval(historyTimer);
