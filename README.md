@@ -1,67 +1,57 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Smart Queue for ComfyUI" width="100%">
+</p>
+
 # Smart Queue
 
-GPU-aware queue autopilot for ComfyUI, plus a **Smart Cooldown & Pause** node: for anyone running long batch renders on a single GPU who wants the queue to look after itself.
+Pause your ComfyUI queue, or let your GPU do it for you. Smart Queue watches temperature, VRAM and job count, holds the queue when a limit is hit and picks up again where it left off.
 
-ComfyUI removed its native pause button and has no built-in way to gate the queue on live GPU state. Smart Queue fills that gap: it watches your GPU (temperature, VRAM headroom, job count) and automatically pauses/resumes the queue, on top of a sidebar panel that shows the queue state and GPU load, and keeps a persistent queue and history with drag-reorder, rename, search, and bulk actions.
-
-> **GPU support:** temperature- and VRAM-based autopilot need an NVIDIA GPU and driver, read via NVML. The manual pause button, the queue/history panel, drag-reorder, and the job-count autopilot rule all work on any GPU (or CPU-only). See [Compatibility & known limitations](#compatibility--known-limitations) for the full breakdown.
-
-## Use Cases
-
-- **Unattended overnight batch renders**: queue 100 jobs and leave it alone. Smart Queue will auto-pause when your GPU hits 75°C (or whatever you set), resume once it cools to 65°C, and keep rendering without you watching.
-- **Prevent thermal throttling**: if your GPU throttles after 30 minutes of back-to-back rendering, use the "job count" autopilot rule to pause for 2 minutes after every 5 jobs. The queue picks back up on its own.
-- **Shared GPU hardware**: run ComfyUI on a workstation that also does other work. Set a VRAM threshold; if someone launches a game or another app and VRAM drops below your limit, the queue auto-pauses instead of crashing the job or competing for memory.
-- **Approval workflows**: drop the Cooldown node with `wait_for_click: on` into your graph. Every render stops and waits for you to hit **▶ Continue** before it saves: great for reviewing outputs step-by-step or gating multi-step pipelines.
-- **Quick interruptions**: you queued 50 renders and halfway through realize you need to test a different checkpoint or model settings. One click pauses the queue (everything still pending stays in the same order), you queue your test render, run it, then resume the original batch right where it left off.
-- **Queue management without tabs**: persistent history as a list or a thumbnail grid, searchable job names, drag-to-reorder, and multi-select right-click context menus. Rename a job mid-queue, move it to the front, or cancel a batch without leaving ComfyUI.
-
-## Features
-
-- **Autopilot**: three independent, opt-in rules that pause the queue when your GPU gets too hot, VRAM gets too tight, or too many jobs have run back-to-back. Each has hysteresis (a resume threshold below the pause threshold) so it never flaps. Never interrupts a job that's already running: it only holds back what hasn't started yet.
-- **Manual pause**: one click in the toolbar. Holds every not-yet-running job out of ComfyUI's own queue (not just new submissions) and puts it back in the same order on resume. Survives a ComfyUI restart.
-- **Status at a glance**: the top of the sidebar panel shows whether the queue is running or paused and why, the estimated time left, a **Pause** / **Resume** button that stays in step with the toolbar one, and GPU temperature and VRAM meters (hidden if you already have Crystools installed, so you don't get two gauges).
-- **Persistent queue & history**: survives restarts and shows readable job names, read from the workflow itself with no extra node needed. Double-click to rename, search each list, and see how long each job took.
-- **History your way**: **List** or **Grid** view with a thumbnail size slider, click a thumbnail to restore its workflow, and **Clear** to start fresh (your output files stay on disk). Entries older than 30 days are removed automatically (configurable, 0 = never).
-- **Bulk actions & drag-reorder**: ctrl/shift-click to multi-select, right-click for a context menu (rename / cancel / cancel & requeue), and drag-and-drop priority reordering that actually changes ComfyUI's real execution order.
-- **Pause/resume toast notifications**: so an autopilot-triggered pause doesn't go unnoticed just because you weren't looking at the toolbar.
-- **Smart Cooldown & Pause node**: an in-graph node for per-workflow control: fixed delay, wait-for-temperature, unload models / clear VRAM cache before waiting, and a manual "wait for click" gate with on-node Continue/Cancel buttons: plus sound and popup notifications when it's done waiting.
-- **Fail-open everywhere.** No NVIDIA GPU, no NVIDIA driver, a bad setting, an exception in the rule engine: the affected feature disables itself and logs a warning. A bug in this pack is never allowed to hang your render queue.
-
-## Installation
-
-Clone (or use ComfyUI Manager) into your `custom_nodes` folder:
-
-```bash
-cd ComfyUI/custom_nodes
-git clone https://github.com/CraftopiaStudio/ComfyUI-SmartQueue.git
-```
-
-One dependency, `nvidia-ml-py`, installed automatically by ComfyUI-Manager or `pip install nvidia-ml-py`. It is a binding onto the driver's own library, so nothing is downloaded at runtime. Restart ComfyUI.
-
-## The sidebar panel
-
-Open it from the left toolbar icon (**Smart Queue: GPU autopilot + render queue**). The top card shows whether the queue is running or paused and why, the estimated time left while it runs (the median of your recent job durations times what is still queued), a **Pause** / **Resume** button, GPU temperature and VRAM meters, and a shortcut into **Settings → Smart Queue**. Below it are **Queue** and **History**, each with its own search box. The toolbar also gets its own pause button (next to Run), highlighted blue while paused:
-
-<img src="docs/images/toolbar_pause_button.png" alt="Smart Queue toolbar pause button, highlighted blue while paused" width="420">
+> A [CraftopiaStudio](https://github.com/CraftopiaStudio) extension.
 
 | Running, history as a list | Paused, history as a grid |
 |---|---|
 | ![Smart Queue sidebar panel while running, with the history as a list](docs/images/panel_list.png) | ![Smart Queue sidebar panel while paused, with the history as a thumbnail grid](docs/images/panel_grid.png) |
 
-- **Click** a row to select it, **ctrl/cmd-click** to add to the selection, **shift-click** to select a range.
-- **Right-click** a row (or a multi-selection) for Rename / Cancel / Cancel & Requeue.
-- **Drag** a pending row to reorder it: this changes the real execution order, not just the display.
-- A red **HELD** badge marks a job pulled out of the queue by a pause; a green **RUNNING** badge marks the one actually executing right now.
+> **GPU support:** temperature- and VRAM-based autopilot need an NVIDIA GPU and driver, read via NVML. The manual pause button, the queue/history panel, drag-reorder, and the job-count autopilot rule all work on any GPU (or CPU-only). See [Compatibility & known limitations](#compatibility--known-limitations) for the full breakdown.
 
-## The Smart Cooldown & Pause node
+## ⏸️ Pause and resume
 
-Drop it anywhere in a graph: typically right before your Save node: and wire an image (or anything else) through its `passthrough` socket so it sits in the execution path. It has two independent passthrough lanes, so one pause point can carry e.g. an image and its mask together.
+One click next to **Run**, or in the sidebar panel. Every job that has not started yet is held back and returns in the same order on resume, also after a ComfyUI restart. A job that is already running is never interrupted.
 
-The node's OPTIONS and NOTIFICATIONS sections are collapsible, so the node stays small until you need them:
+<img src="docs/images/toolbar_pause_button.png" alt="Smart Queue toolbar pause button, highlighted blue while paused" width="420">
 
-| Collapsed (default) | Expanded |
+Handy when you have 50 renders queued and need to try one other setting first: pause, run your test, resume.
+
+## 🌡️ Autopilot
+
+Three rules, each off until you turn it on:
+
+- **Temperature**: pause above a limit, resume once the GPU has cooled down.
+- **VRAM**: pause when another app takes the memory your job needs.
+- **Job count**: take a break after a number of jobs in a row.
+
+The panel shows the temperature and VRAM meters and tells you why the queue is paused.
+
+## 📋 Queue and history
+
+- **Drag** a waiting job to change what runs next, **double-click** to rename it.
+- **Ctrl** or **Shift** to select several, **right-click** to cancel or requeue them.
+- **List** or **Grid** history with a thumbnail size slider. Click a thumbnail to get its workflow back.
+- **Clear** empties the list; your output files stay on disk.
+- Job names come from the workflow itself, and you see how long is left for the whole queue.
+
+## ❄️ Smart Cooldown & Pause node
+
+Put it in your graph, typically before **Save**: wait a fixed time or until the GPU is cool, free VRAM, get a sound or popup, or stop until you press **▶ Continue**.
+
+| Collapsed | Expanded |
 |---|---|
 | ![Smart Cooldown & Pause node, collapsed](docs/images/node_collapsed.png) | ![Smart Cooldown & Pause node, expanded](docs/images/node_expanded.png) |
+
+<details>
+<summary><b>All node inputs</b></summary>
+
+It has two independent passthrough lanes, so one pause point can carry for example an image and its mask together.
 
 | Input | Default | What it does |
 |---|---|---|
@@ -77,7 +67,38 @@ The node's OPTIONS and NOTIFICATIONS sections are collapsible, so the node stays
 | `wait_for_click` | off | Blocks after the cooldown behind on-node **▶ Continue** / **✕ Cancel** buttons |
 | `passthrough`, `passthrough_2` | none | Two independent pass-through sockets (any type) so the node can sit in-line without breaking your graph |
 
-## Autopilot settings
+</details>
+
+<details>
+<summary><b>Example workflows</b></summary>
+
+Two ready-to-load examples live in [`workflow-templates/`](workflow-templates/): drag either `.json` straight onto the ComfyUI canvas (or use **Workflows → Open**):
+
+- **[`cooldown-between-renders.json`](workflow-templates/cooldown-between-renders.json)**: a standard txt2img graph with the Cooldown node between `VAE Decode` and `Save Image`, set to wait for the GPU to drop under 68°C before finishing. Good for long unattended batches.
+- **[`manual-pause-wait-for-click.json`](workflow-templates/manual-pause-wait-for-click.json)**: the same graph with `wait_for_click` enabled instead, so every render stops and waits for you to hit **▶ Continue** on the node before it's considered done: useful for reviewing an output before it gets saved, or gating a batch step by step.
+
+Both reference a placeholder checkpoint: swap the **Load Checkpoint** node for your own model after loading.
+
+</details>
+
+## 📦 Installation
+
+**Via ComfyUI Manager** (recommended): search for `Smart Queue` and install.
+
+**Manual**
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/CraftopiaStudio/ComfyUI-SmartQueue.git
+pip install nvidia-ml-py
+```
+
+Restart ComfyUI. The one dependency, `nvidia-ml-py`, is a binding onto the NVIDIA driver's own library, so nothing is downloaded at runtime. ComfyUI Manager installs it for you.
+
+## More
+
+<details>
+<summary><b>Autopilot settings</b></summary>
 
 Under **Settings → Smart Queue**, grouped into sections:
 
@@ -90,22 +111,21 @@ Under **Settings → Smart Queue**, grouped into sections:
 
 Every individual rule defaults to **off**: installing this pack for the queue panel alone won't make your renders start pausing themselves without you opting in. The master Autopilot toggle stays on by default so the GPU readout works out of the box.
 
-## Workflow templates
+</details>
 
-Two ready-to-load examples live in [`workflow-templates/`](workflow-templates/): drag either `.json` straight onto the ComfyUI canvas (or use **Workflows → Open**):
-
-- **[`cooldown-between-renders.json`](workflow-templates/cooldown-between-renders.json)**: a standard txt2img graph with the Cooldown node between `VAE Decode` and `Save Image`, set to wait for the GPU to drop under 68°C before finishing. Good for long unattended batches.
-- **[`manual-pause-wait-for-click.json`](workflow-templates/manual-pause-wait-for-click.json)**: the same graph with `wait_for_click` enabled instead, so every render stops and waits for you to hit **▶ Continue** on the node before it's considered done: useful for reviewing an output before it gets saved, or gating a batch step by step.
-
-Both reference a placeholder checkpoint: swap the **Load Checkpoint** node for your own model after loading.
-
-## Architecture
+<details>
+<summary><b>How it works</b></summary>
 
 - Everything rides on ComfyUI's existing aiohttp server: no separate REST server, no hijacking of native routes. The queue-pause mechanism is a middleware registered additively on `POST /prompt`; it's a no-op with zero overhead when autopilot is turned off.
 - State (queue, history, held items, manual pause) is kept in a local SQLite database (`smart_queue.sqlite3`), stored under ComfyUI's own `user/` directory (`folder_paths.get_system_user_directory("smart_queue")`) so it survives a restart, an extension update, or a git pull: with a one-time automatic migration from the pre-existing in-extension location if it finds one.
 - GPU metrics come from NVML via `nvidia-ml-py`, an in-process ctypes binding onto the driver's own library: no subprocess, no GPU vendor lock-in beyond what NVML itself requires.
 
+</details>
+
 ## Compatibility & known limitations
+
+<details>
+<summary><b>ComfyUI versions, GPUs, custom sounds and more</b></summary>
 
 - **ComfyUI version.** Built and tested against a current (2026) ComfyUI checkout. The autopilot and queue-hold logic read ComfyUI's in-memory `PromptQueue` directly (`get_current_queue_volatile()`, tuple-shaped queue/history entries) because ComfyUI has no stable public API for queue introspection: a future core refactor of that internal shape could break hold/reorder behavior. Smart Queue checks this shape once at startup and logs a specific warning if it no longer matches, instead of failing silently: if autopilot or the sidebar panel stop reflecting the real queue after a ComfyUI update, check the ComfyUI console log for a `[Smart Queue]` warning first.
 - **Nodes 2.0.** The Smart Cooldown & Pause node works with both the classic renderer and Nodes 2.0.
@@ -113,7 +133,10 @@ Both reference a placeholder checkpoint: swap the **Load Checkpoint** node for y
 - **A custom notification sound needs one manual step.** Drop your audio file (wav, mp3, ogg, flac, m4a, aac, opus or webm) into the extension's `web/sounds/custom/` folder, press R in ComfyUI to refresh node definitions, then pick it from the node's `custom_sound_path` dropdown. It has to live under `web/` because a page served over http:// is not allowed to load a `file://` subresource, so a raw path from elsewhere on disk can never play. There is no Browse button, because a native file dialog needs an HTTP endpoint that spawns a system process, which security scanners flag. The built-in Default / Chime / Alert sounds need no setup.
 - **The cooldown node blocks its branch of the graph while waiting** (fixed delay, temperature-wait, or the manual continue/cancel gate). That's the intended behavior for a gate node, but it means a workflow shouldn't rely on other work happening on that same branch concurrently while it waits.
 
-## Testing
+</details>
+
+<details>
+<summary><b>Testing</b></summary>
 
 268 unit tests cover the autopilot rule engine, persistence, queue-hold logic, routes, and the Smart Cooldown node's frozen widget/socket order, as pure functions with no GPU or running ComfyUI instance required:
 
@@ -128,6 +151,8 @@ node --test tests_web/test_format_duration.js tests_web/test_api_paths.js
 ```
 
 The rest of the frontend (the panel, drag-reorder, the node's widgets, notifications) is verified by hand against a running ComfyUI instance.
+
+</details>
 
 ## License
 

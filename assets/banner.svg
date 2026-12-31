@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1198 318" role="img" aria-label="Smart Queue: GPU-aware queue autopilot for ComfyUI">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e1e20"/>
+      <stop offset="1" stop-color="#141415"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="1196" height="316" rx="20" fill="url(#bg)" stroke="#3a3a3d" stroke-width="2"/>
+  <rect x="81" y="90" width="12" height="14" rx="3" fill="#e5484d"/>
+  <rect x="103" y="84" width="12" height="20" rx="3" fill="#f97316"/>
+  <rect x="125" y="76" width="12" height="28" rx="3" fill="#eab308"/>
+  <rect x="147" y="80" width="12" height="24" rx="3" fill="#84cc16"/>
+  <rect x="169" y="86" width="12" height="18" rx="3" fill="#16a34a"/>
+  <rect x="191" y="92" width="12" height="12" rx="3" fill="#00f7ff"/>
+  <rect x="213" y="88" width="12" height="16" rx="3" fill="#38bdf8"/>
+  <rect x="235" y="82" width="12" height="22" rx="3" fill="#a855f7"/>
+  <rect x="257" y="78" width="12" height="26" rx="3" fill="#ec4899"/>
+  <text x="77" y="187" font-family="'Segoe UI', Arial, sans-serif" font-size="69" font-weight="700" fill="#e6e6e9">Smart Queue</text>
+  <text x="81" y="237" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="27" font-weight="500" fill="#c9c9cc">GPU-aware queue autopilot for ComfyUI</text>
+  <text x="81" y="279" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="18" font-weight="500" letter-spacing="2" fill="#7c7c82">PAUSE · COOL DOWN · REORDER · HISTORY</text>
+</svg>
