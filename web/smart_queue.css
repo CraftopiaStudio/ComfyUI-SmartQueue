@@ -135,34 +135,61 @@
 }
 
 #smart-queue-panel .smart-queue-thumb {
-    width: 28px;
-    height: 28px;
+    width: var(--smart-queue-thumb, 28px);
+    height: var(--smart-queue-thumb, 28px);
     object-fit: cover;
     border-radius: 3px;
     cursor: pointer;
     flex-shrink: 0;
 }
 
-#smart-queue-panel .smart-queue-history.large-thumbs .smart-queue-thumb {
-    width: 84px;
-    height: 84px;
-}
-
-#smart-queue-panel .smart-queue-history-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-}
-
-#smart-queue-panel .smart-queue-history-tools {
-    display: flex;
+#smart-queue-panel .smart-queue-history.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--smart-queue-thumb, 28px), 1fr));
     gap: 4px;
 }
 
-#smart-queue-panel .smart-queue-history-tools button {
+#smart-queue-panel .smart-queue-history.grid li {
+    padding: 0;
+    border: none;
+    min-width: 0;
+}
+
+#smart-queue-panel .smart-queue-history.grid li:not(.has-thumb) {
+    grid-column: 1 / -1;
+}
+
+#smart-queue-panel .smart-queue-history.grid .smart-queue-thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+#smart-queue-panel .smart-queue-history.grid li.has-thumb span {
+    display: none;
+}
+
+#smart-queue-panel .smart-queue-history-header,
+#smart-queue-panel .smart-queue-history-view {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#smart-queue-panel .smart-queue-history-view {
+    margin-bottom: 4px;
+}
+
+#smart-queue-panel .smart-queue-history-view input[type="range"] {
+    flex: 1;
+    max-width: 140px;
+}
+
+#smart-queue-panel .smart-queue-history-header button,
+#smart-queue-panel .smart-queue-segmented button {
     font-size: 11px;
-    padding: 1px 8px;
+    padding: 1px 10px;
     border: 1px solid var(--border-color, #555);
     border-radius: 3px;
     background: transparent;
@@ -170,7 +197,20 @@
     cursor: pointer;
 }
 
-#smart-queue-panel .smart-queue-history-tools button.active {
+#smart-queue-panel .smart-queue-segmented {
+    display: flex;
+}
+
+#smart-queue-panel .smart-queue-segmented button:first-child {
+    border-radius: 3px 0 0 3px;
+}
+
+#smart-queue-panel .smart-queue-segmented button:last-child {
+    border-radius: 0 3px 3px 0;
+    border-left: none;
+}
+
+#smart-queue-panel .smart-queue-segmented button.active {
     background: var(--comfy-input-bg, #333);
 }
 

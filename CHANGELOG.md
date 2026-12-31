@@ -10,11 +10,12 @@ All notable changes to Smart Queue are documented here. Format based on
 ### Added
 - A **Clear** button on the history list. It removes the entries from Smart
   Queue's own list after a confirmation; output files are not touched.
-- **Small** / **Large** thumbnail size for the history list, remembered in the
-  browser.
+- **List** / **Grid** layout for the history, plus a thumbnail size slider.
+  Both are remembered in the browser.
 
 ### Changed
 - Tooltips, status lines and log messages no longer use long dashes.
+- A manual pause now reads "Paused manually".
 
 ### Fixed
 - Compatibility with ComfyUI 0.43 and frontend 1.57. The toolbar pause button

@@ -1,6 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { formatDuration, formatEta } from "./format_duration.js";
+import { formatDuration, formatEta, formatPauseStatus } from "./format_duration.js";
 
 app.registerExtension({
     name: "SmartQueue.Panel",
@@ -300,7 +300,7 @@ app.registerExtension({
                 // of an autopilot one. The sidebar's status line already
                 // surfaces autopilot-only pauses with reasons.
                 if (data.manual_paused) {
-                    btn.title = `Paused: ${data.reasons.join("; ")}. Click to resume.`;
+                    btn.title = `${formatPauseStatus(data.reasons)}. Click to resume.`;
                 } else if (data.autopilot_paused) {
                     btn.title = `Autopilot paused: ${data.reasons.join("; ")}. Click to pause manually too.`;
                 } else {
@@ -339,11 +339,14 @@ app.registerExtension({
                         <ul class="smart-queue-list" id="smart-queue-list"></ul>
                         <div class="smart-queue-history-header">
                             <div class="smart-queue-section-title">History</div>
-                            <div class="smart-queue-history-tools">
-                                <button type="button" id="smart-queue-thumbs-small" title="Small thumbnails">Small</button>
-                                <button type="button" id="smart-queue-thumbs-large" title="Large thumbnails">Large</button>
-                                <button type="button" id="smart-queue-history-clear" title="Remove all entries from this list">Clear</button>
+                            <button type="button" id="smart-queue-history-clear" title="Remove all entries from this list">Clear</button>
+                        </div>
+                        <div class="smart-queue-history-view">
+                            <div class="smart-queue-segmented">
+                                <button type="button" id="smart-queue-view-list">List</button>
+                                <button type="button" id="smart-queue-view-grid">Grid</button>
                             </div>
+                            <input type="range" id="smart-queue-thumb-size" min="28" max="160" step="4" title="Thumbnail size" aria-label="Thumbnail size">
                         </div>
                         <input type="text" class="smart-queue-search" id="smart-queue-history-search" placeholder="Search history…">
                         <ul class="smart-queue-list smart-queue-history" id="smart-queue-history"></ul>
@@ -580,7 +583,7 @@ app.registerExtension({
                         // No time left while paused: the clock only starts again on resume.
                         const eta = data.is_paused ? "" : formatEta(data.eta_seconds);
                         statusEl.textContent = data.is_paused
-                            ? `Paused: ${data.reasons.join("; ")}`
+                            ? formatPauseStatus(data.reasons)
                             : eta ? `Running  ·  ${eta} left` : "Running";
                         statusEl.classList.toggle("smart-queue-paused", data.is_paused);
 
@@ -814,7 +817,9 @@ app.registerExtension({
                                 } else {
                                     media.loading = "lazy";
                                 }
-                                media.title = item.workflow_json ? "Click to restore this workflow" : "";
+                                const summary = [item.name, formatDuration(item.duration_seconds)].filter(Boolean).join("  ·  ");
+                                media.title = item.workflow_json ? `${summary}\nClick to restore this workflow` : summary;
+                                li.classList.add("has-thumb");
                                 if (item.workflow_json) {
                                     media.addEventListener("click", () => restoreWorkflowFromHistory(item));
                                 }
@@ -843,30 +848,44 @@ app.registerExtension({
                     clearTimeout(searchDebounce);
                     searchDebounce = setTimeout(refreshQueueList, 250);
                 });
-                const THUMB_SIZE_KEY = "SmartQueue.HistoryThumbSize";
-                function setThumbSize(size) {
-                    const large = size === "large";
-                    panel.querySelector("#smart-queue-history").classList.toggle("large-thumbs", large);
-                    for (const [id, active] of [["small", !large], ["large", large]]) {
-                        const button = panel.querySelector(`#smart-queue-thumbs-${id}`);
-                        button.classList.toggle("active", active);
-                        button.setAttribute("aria-pressed", String(active));
-                    }
+                const HISTORY_VIEW_KEY = "SmartQueue.HistoryView";
+                const THUMB_SIZE_KEY = "SmartQueue.HistoryThumbPx";
+                const readStored = (key, fallback) => {
                     try {
-                        localStorage.setItem(THUMB_SIZE_KEY, large ? "large" : "small");
+                        return localStorage.getItem(key) || fallback;
+                    } catch {
+                        return fallback;
+                    }
+                };
+                const store = (key, value) => {
+                    try {
+                        localStorage.setItem(key, value);
                     } catch {
                         // Blocked storage only costs the remembered choice.
                     }
+                };
+                const historyListEl = panel.querySelector("#smart-queue-history");
+                function setHistoryView(view) {
+                    const grid = view === "grid";
+                    historyListEl.classList.toggle("grid", grid);
+                    for (const [id, active] of [["list", !grid], ["grid", grid]]) {
+                        const button = panel.querySelector(`#smart-queue-view-${id}`);
+                        button.classList.toggle("active", active);
+                        button.setAttribute("aria-pressed", String(active));
+                    }
+                    store(HISTORY_VIEW_KEY, grid ? "grid" : "list");
                 }
-                let savedThumbSize = "small";
-                try {
-                    savedThumbSize = localStorage.getItem(THUMB_SIZE_KEY) || "small";
-                } catch {
-                    // Same as above.
+                function setThumbSize(px) {
+                    historyListEl.style.setProperty("--smart-queue-thumb", `${px}px`);
+                    store(THUMB_SIZE_KEY, px);
                 }
-                setThumbSize(savedThumbSize);
-                for (const size of ["small", "large"]) {
-                    panel.querySelector(`#smart-queue-thumbs-${size}`).addEventListener("click", () => setThumbSize(size));
+                const sizeSlider = panel.querySelector("#smart-queue-thumb-size");
+                sizeSlider.value = readStored(THUMB_SIZE_KEY, "28");
+                setThumbSize(sizeSlider.value);
+                sizeSlider.addEventListener("input", () => setThumbSize(sizeSlider.value));
+                setHistoryView(readStored(HISTORY_VIEW_KEY, "list"));
+                for (const view of ["list", "grid"]) {
+                    panel.querySelector(`#smart-queue-view-${view}`).addEventListener("click", () => setHistoryView(view));
                 }
 
                 panel.querySelector("#smart-queue-history-clear").addEventListener("click", async () => {

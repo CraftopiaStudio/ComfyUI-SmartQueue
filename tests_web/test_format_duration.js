@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatDuration, formatEta } from "../web/format_duration.js";
+import { formatDuration, formatEta, formatPauseStatus } from "../web/format_duration.js";
 
 test("returns empty string for null", () => {
     assert.equal(formatDuration(null), "");
@@ -44,4 +44,16 @@ test("eta rounds to whole minutes, no false seconds precision", () => {
 test("eta past an hour shows hours and padded minutes", () => {
     assert.equal(formatEta(3600 + 5 * 60), "~1h 05m");
     assert.equal(formatEta(3 * 3600), "~3h 00m");
+});
+
+test("a manual pause says paused once", () => {
+    assert.equal(formatPauseStatus(["Manually paused"]), "Paused manually");
+});
+
+test("an autopilot pause names its reason", () => {
+    assert.equal(formatPauseStatus(["GPU too hot"]), "Paused: GPU too hot");
+});
+
+test("a manual pause on top of autopilot lists both without repeating itself", () => {
+    assert.equal(formatPauseStatus(["Manually paused", "GPU too hot"]), "Paused: manually; GPU too hot");
 });

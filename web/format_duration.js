@@ -14,3 +14,11 @@ export function formatEta(seconds) {
     if (minutes < 60) return `~${minutes}m`;
     return `~${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
 }
+
+// The backend's manual reason already says "paused", so prefixing it would say
+// it twice.
+export function formatPauseStatus(reasons) {
+    const list = reasons.map((reason) => (reason === "Manually paused" ? "manually" : reason));
+    if (list.length === 1 && list[0] === "manually") return "Paused manually";
+    return `Paused: ${list.join("; ")}`;
+}
