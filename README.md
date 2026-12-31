@@ -2,9 +2,9 @@
 
 GPU-aware queue autopilot for ComfyUI, plus a **Smart Cooldown & Pause** node: for anyone running long batch renders on a single GPU who wants the queue to look after itself.
 
-ComfyUI removed its native pause button and has no built-in way to gate the queue on live GPU state. Smart Queue fills that gap: it watches your GPU (temperature, VRAM headroom, job count) and automatically pauses/resumes the queue, on top of a full persistent queue/history panel with drag-reorder, rename, search, and bulk actions.
+ComfyUI removed its native pause button and has no built-in way to gate the queue on live GPU state. Smart Queue fills that gap: it watches your GPU (temperature, VRAM headroom, job count) and automatically pauses/resumes the queue, on top of a sidebar panel that shows the queue state and GPU load, and keeps a persistent queue and history with drag-reorder, rename, search, and bulk actions.
 
-> **GPU support:** temperature- and VRAM-based autopilot need an NVIDIA GPU and driver, read via NVML. The manual pause button, the queue/history panel, drag-reorder, and the job-count autopilot rule all work on any GPU (or CPU-only) — see [Compatibility & known limitations](#compatibility--known-limitations) for the full breakdown.
+> **GPU support:** temperature- and VRAM-based autopilot need an NVIDIA GPU and driver, read via NVML. The manual pause button, the queue/history panel, drag-reorder, and the job-count autopilot rule all work on any GPU (or CPU-only). See [Compatibility & known limitations](#compatibility--known-limitations) for the full breakdown.
 
 ## Use Cases
 
@@ -13,16 +13,15 @@ ComfyUI removed its native pause button and has no built-in way to gate the queu
 - **Shared GPU hardware**: run ComfyUI on a workstation that also does other work. Set a VRAM threshold; if someone launches a game or another app and VRAM drops below your limit, the queue auto-pauses instead of crashing the job or competing for memory.
 - **Approval workflows**: drop the Cooldown node with `wait_for_click: on` into your graph. Every render stops and waits for you to hit **▶ Continue** before it saves: great for reviewing outputs step-by-step or gating multi-step pipelines.
 - **Quick interruptions**: you queued 50 renders and halfway through realize you need to test a different checkpoint or model settings. One click pauses the queue (everything still pending stays in the same order), you queue your test render, run it, then resume the original batch right where it left off.
-- **Queue management without tabs**: persistent history with thumbnails, searchable job names, drag-to-reorder, and multi-select right-click context menus. Rename a job mid-queue, move it to the front, or cancel a batch without leaving ComfyUI.
+- **Queue management without tabs**: persistent history as a list or a thumbnail grid, searchable job names, drag-to-reorder, and multi-select right-click context menus. Rename a job mid-queue, move it to the front, or cancel a batch without leaving ComfyUI.
 
 ## Features
 
 - **Autopilot**: three independent, opt-in rules that pause the queue when your GPU gets too hot, VRAM gets too tight, or too many jobs have run back-to-back. Each has hysteresis (a resume threshold below the pause threshold) so it never flaps. Never interrupts a job that's already running: it only holds back what hasn't started yet.
 - **Manual pause**: one click in the toolbar. Holds every not-yet-running job out of ComfyUI's own queue (not just new submissions) and puts it back in the same order on resume. Survives a ComfyUI restart.
-- **Persistent queue & history panel** (left sidebar): survives restarts, shows readable job names (read from the workflow itself, no extra node needed), thumbnails in history with click-to-restore, per-job duration, an estimate of the time left for the whole queue, and a live GPU temp/VRAM readout (hidden automatically if you already have Crystools installed, so you don't get two gauges).
-- **Rename, filter/search, auto-archive**: double-click to rename a job, search box above each list, and automatic history cleanup after N days (configurable, 0 = never).
-- **Status at a glance**: the panel shows whether the queue is running or paused and why, a **Pause** / **Resume** button that stays in step with the toolbar one, and GPU temperature and VRAM meters.
-- **History controls**: **Clear** empties the history list (your output files stay on disk), **List** / **Grid** switches the layout, and a slider sets the thumbnail size.
+- **Status at a glance**: the top of the sidebar panel shows whether the queue is running or paused and why, the estimated time left, a **Pause** / **Resume** button that stays in step with the toolbar one, and GPU temperature and VRAM meters (hidden if you already have Crystools installed, so you don't get two gauges).
+- **Persistent queue & history**: survives restarts and shows readable job names, read from the workflow itself with no extra node needed. Double-click to rename, search each list, and see how long each job took.
+- **History your way**: **List** or **Grid** view with a thumbnail size slider, click a thumbnail to restore its workflow, and **Clear** to start fresh (your output files stay on disk). Entries older than 30 days are removed automatically (configurable, 0 = never).
 - **Bulk actions & drag-reorder**: ctrl/shift-click to multi-select, right-click for a context menu (rename / cancel / cancel & requeue), and drag-and-drop priority reordering that actually changes ComfyUI's real execution order.
 - **Pause/resume toast notifications**: so an autopilot-triggered pause doesn't go unnoticed just because you weren't looking at the toolbar.
 - **Smart Cooldown & Pause node**: an in-graph node for per-workflow control: fixed delay, wait-for-temperature, unload models / clear VRAM cache before waiting, and a manual "wait for click" gate with on-node Continue/Cancel buttons: plus sound and popup notifications when it's done waiting.
@@ -76,17 +75,17 @@ The node's OPTIONS and NOTIFICATIONS sections are collapsible, so the node stays
 | `unload_models` | off | Drops model references from VRAM before waiting |
 | `clear_cache` | off | Actually reclaims that VRAM back to the OS/driver (pairs with `unload_models`: this is the step that moves the needle in Task Manager or any GPU monitor) |
 | `wait_for_click` | off | Blocks after the cooldown behind on-node **▶ Continue** / **✕ Cancel** buttons |
-| `passthrough`, `passthrough_2` |: | Two independent pass-through sockets (any type) so the node can sit in-line without breaking your graph |
+| `passthrough`, `passthrough_2` | none | Two independent pass-through sockets (any type) so the node can sit in-line without breaking your graph |
 
 ## Autopilot settings
 
 Under **Settings → Smart Queue**, grouped into sections:
 
-1. **Autopilot**: master on/off. Turning this off is a true node-only mode: the sidebar panel and toolbar pause button are removed entirely (not just hidden), and all background queue tracking stops — only the Smart Cooldown & Pause node keeps working. Flip it back on here and everything returns within ~10 seconds, no restart needed.
+1. **Autopilot**: master on/off. Turning this off is a true node-only mode: the sidebar panel and toolbar pause button are removed entirely (not just hidden), and all background queue tracking stops. Only the Smart Cooldown & Pause node keeps working. Flip it back on here and everything returns within ~10 seconds, no restart needed.
 2. **Temperature**: pause above N °C, resume below a lower threshold (hysteresis).
 3. **VRAM**: pause when free VRAM drops under a threshold.
 4. **Job count**: pause for a configurable cooldown break after N jobs have run back-to-back.
-5. **History**: auto-archive completed jobs after N days (0 = never).
+5. **History**: delete entries older than N days (default 30, 0 = never).
 6. **Cooldown Node**: `AlwaysToastOnWait`, a fallback popup for a Cooldown node waiting somewhere off-screen.
 
 Every individual rule defaults to **off**: installing this pack for the queue panel alone won't make your renders start pausing themselves without you opting in. The master Autopilot toggle stays on by default so the GPU readout works out of the box.
@@ -122,7 +121,7 @@ Both reference a placeholder checkpoint: swap the **Load Checkpoint** node for y
 pytest tests/ -q -p no:warnings
 ```
 
-Pure frontend logic (the duration and ETA formatting, and the API paths) has automated tests via Node's built-in test runner, no npm dependency required:
+Pure frontend logic (duration and ETA formatting, the status text, and the API paths) has automated tests via Node's built-in test runner, no npm dependency required:
 
 ```bash
 node --test tests_web/test_format_duration.js tests_web/test_api_paths.js
