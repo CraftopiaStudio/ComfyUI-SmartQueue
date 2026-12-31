@@ -134,9 +134,11 @@ Every individual rule defaults to **off**: installing this pack for the queue pa
 Built and tested against a current (2026) ComfyUI checkout. The autopilot and queue-hold logic read ComfyUI's in-memory `PromptQueue` directly (`get_current_queue_volatile()`, tuple-shaped queue/history entries) because ComfyUI has no stable public API for queue introspection: a future core refactor of that internal shape could break hold/reorder behavior.
 
 Smart Queue checks this shape once at startup and logs a specific warning if it no longer matches, instead of failing silently: if autopilot or the sidebar panel stop reflecting the real queue after a ComfyUI update, check the ComfyUI console log for a `[Smart Queue]` warning first.
+
 #### Nodes 2.0
 
 The Smart Cooldown & Pause node works with both the classic renderer and Nodes 2.0.
+
 #### GPU vendor and selection
 
 NVIDIA-only (via NVML).
@@ -144,6 +146,7 @@ NVIDIA-only (via NVML).
 On a multi-GPU machine, Smart Queue asks torch which device ComfyUI itself is running on and matches it to the NVML device by UUID, so both agree on which card is "the" GPU without either side reading an environment variable; it falls back to the first NVML device whenever torch, CUDA, or the UUID match is unavailable.
 
 AMD, Intel, and CPU-only installs have no NVML device to find: autopilot's temperature/VRAM rules disable themselves (fail-open) rather than erroring; job-count-based autopilot still works since it doesn't need GPU metrics.
+
 #### A custom notification sound needs one manual step
 
 Drop your audio file (wav, mp3, ogg, flac, m4a, aac, opus or webm) into the extension's `web/sounds/custom/` folder, press R in ComfyUI to refresh node definitions, then pick it from the node's `custom_sound_path` dropdown.
@@ -151,11 +154,10 @@ Drop your audio file (wav, mp3, ogg, flac, m4a, aac, opus or webm) into the exte
 It has to live under `web/` because a page served over http:// is not allowed to load a `file://` subresource, so a raw path from elsewhere on disk can never play.
 
 There is no Browse button, because a native file dialog needs an HTTP endpoint that spawns a system process, which security scanners flag. The built-in Default / Chime / Alert sounds need no setup.
+
 #### The cooldown node blocks its branch of the graph while waiting
 
-(fixed delay, temperature-wait, or the manual continue/cancel gate).
-
-That's the intended behavior for a gate node, but it means a workflow shouldn't rely on other work happening on that same branch concurrently while it waits.
+This covers the fixed delay, the temperature wait and the manual continue/cancel gate. That's the intended behavior for a gate node, but it means a workflow shouldn't rely on other work happening on that same branch concurrently while it waits.
 
 </details>
 
